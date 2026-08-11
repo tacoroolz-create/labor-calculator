@@ -1,0 +1,1280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Labor Forecasting Calculator</title>
+<style>
+    :root {
+        --bg:        #0e1013;
+        --surface:   #15181d;
+        --surface-2: #191d23;
+        --sunken:    #101317;
+        --line:      #242932;
+        --line-soft: #1d2128;
+        --fg:        #dce0e6;
+        --fg-dim:    #8992a0;
+        --fg-faint:  #59616e;
+        --pick:      #7ba0d0;
+        --pack:      #4f7099;
+        --batch:     #6d9e8c;
+        --ok:        #6aa37f;
+        --warn:      #bf9750;
+        --bad:       #c4706a;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        background: var(--bg); color: var(--fg);
+        min-height: 100vh; padding: 26px 18px 40px;
+        font-variant-numeric: tabular-nums;
+        -webkit-font-smoothing: antialiased;
+    }
+    .wrap { max-width: 940px; margin: 0 auto; }
+
+    /* ---- header ---- */
+    .top {
+        display: flex; align-items: baseline; justify-content: space-between;
+        gap: 16px; flex-wrap: wrap;
+        padding-bottom: 12px; margin-bottom: 20px;
+        border-bottom: 1px solid var(--line);
+    }
+    h1 { font-size: 0.95rem; font-weight: 700; letter-spacing: 0.14em;
+         text-transform: uppercase; color: var(--fg); }
+    .shift { font-size: 0.8rem; color: var(--fg-faint); }
+
+    /* ---- tabs ---- */
+    .tabs { display: flex; flex-wrap: wrap; gap: 2px; }
+    .tab {
+        background: none; border: 1px solid transparent; border-bottom: none;
+        color: var(--fg-dim); padding: 9px 16px; cursor: pointer;
+        font-size: 0.85rem; font-weight: 600; font-family: inherit;
+        border-radius: 5px 5px 0 0; position: relative; top: 1px;
+        max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .tab:hover { color: var(--fg); }
+    .tab.on {
+        background: var(--surface); border-color: var(--line);
+        color: var(--fg); box-shadow: inset 0 2px 0 var(--pick);
+    }
+    .tab.add { color: var(--fg-faint); font-weight: 500; }
+    .tab.all { margin-left: auto; }
+
+    .card { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; }
+    .tabs + .card { border-top-left-radius: 0; }
+    section { padding: 22px 24px; }
+    section + section { border-top: 1px solid var(--line-soft); }
+    section.alt { background: var(--surface-2); }
+    h2 { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.12em;
+         color: var(--fg-faint); margin-bottom: 14px; font-weight: 700; }
+
+    /* ---- team header ---- */
+    .phead { display: flex; align-items: flex-end; gap: 14px; margin-bottom: 20px; }
+    .phead .nm { flex: 1; min-width: 0; }
+    .phead label { display: block; font-size: 0.66rem; text-transform: uppercase;
+                   letter-spacing: 0.12em; color: var(--fg-faint); margin-bottom: 5px;
+                   font-weight: 700; }
+    .phead input {
+        width: 100%; font-size: 1.1rem; font-weight: 600; color: var(--fg);
+        border: none; border-bottom: 1px solid var(--line); padding: 4px 0;
+        font-family: inherit; background: none; min-width: 0;
+    }
+    .phead input:focus { outline: none; border-bottom-color: var(--pick); }
+    .phead button {
+        background: none; border: 1px solid var(--line); color: var(--fg-faint);
+        cursor: pointer; padding: 6px 12px; border-radius: 4px;
+        font-size: 0.75rem; font-family: inherit;
+    }
+    .phead button:hover { border-color: var(--bad); color: var(--bad); }
+
+    /* ---- stream cards ---- */
+    .stream {
+        background: var(--sunken); border: 1px solid var(--line-soft);
+        border-radius: 5px; padding: 14px 16px; margin-bottom: 12px;
+    }
+    .stream .shead { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+    .stream .shead .sname {
+        flex: 1; min-width: 0; background: none; border: none;
+        border-bottom: 1px solid var(--line); color: var(--fg);
+        font-size: 0.95rem; font-weight: 600; font-family: inherit; padding: 3px 0;
+    }
+    .stream .shead .sname:focus { outline: none; border-bottom-color: var(--pick); }
+    .stream .shead select {
+        background: var(--surface-2); border: 1px solid var(--line); color: var(--fg);
+        font-family: inherit; font-size: 0.78rem; padding: 5px 8px; border-radius: 4px;
+    }
+    .stream .shead button {
+        background: none; border: 1px solid var(--line); color: var(--fg-faint);
+        cursor: pointer; padding: 5px 10px; border-radius: 4px; font-size: 0.72rem;
+        font-family: inherit;
+    }
+    .stream .shead button:hover { border-color: var(--bad); color: var(--bad); }
+    .stream .sgrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px 12px; }
+    .stream .sgrid .field label { display: block; font-weight: 600; font-size: 0.7rem;
+        color: var(--fg-dim); margin-bottom: 5px; }
+    .stream .sgrid .field .note { display: block; font-weight: 400; color: var(--fg-faint);
+        font-size: 0.66rem; margin-top: 1px; }
+    .stream .sgrid .field input {
+        width: 100%; padding: 9px 10px; background: var(--surface-2);
+        border: 1px solid var(--line); border-radius: 4px;
+        font-size: 1rem; font-weight: 600; text-align: center;
+        color: var(--fg); font-family: inherit; font-variant-numeric: tabular-nums;
+    }
+    .stream .sgrid .field input:focus { outline: none; border-color: var(--pick); }
+    .stream .sgrid .field.batch input:focus { border-color: var(--batch); }
+    .stream .sgrid .field.hide { display: none; }
+    .addstream {
+        background: none; border: 1px dashed var(--line); color: var(--fg-faint);
+        cursor: pointer; padding: 10px; border-radius: 5px; font-size: 0.78rem;
+        font-family: inherit; width: 100%; font-weight: 600;
+    }
+    .addstream:hover { border-color: var(--pick); color: var(--pick); }
+
+    /* ---- calculate ---- */
+    .calcrow { display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+               margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--line-soft); }
+    .btn {
+        background: var(--pick); color: #0e1013; border: none; border-radius: 4px;
+        padding: 11px 26px; font-size: 0.8rem; font-weight: 700; font-family: inherit;
+        letter-spacing: 0.1em; text-transform: uppercase; cursor: pointer;
+    }
+    .btn:hover { filter: brightness(1.14); }
+    .btn:active { filter: brightness(0.92); }
+    .btn:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+    .status { font-size: 0.78rem; color: var(--fg-faint); }
+    .status.stale { color: var(--warn); }
+
+    /* ---- the answer ---- */
+    .answer {
+        border: 1px solid var(--line); border-left: 2px solid var(--fg-faint);
+        border-radius: 4px; padding: 20px 22px; background: var(--sunken);
+    }
+    .answer.good  { border-left-color: var(--ok);   background: rgba(106,163,127,0.05); }
+    .answer.short { border-left-color: var(--bad);  background: rgba(196,112,106,0.05); }
+    .answer.info  { border-left-color: var(--pick); background: rgba(123,160,208,0.04); }
+    .answer .big { font-size: 1.55rem; font-weight: 600; line-height: 1.25;
+                   letter-spacing: -0.01em; }
+    .answer.good  .big { color: var(--ok); }
+    .answer.short .big { color: var(--bad); }
+    .answer.info  .big { color: var(--fg); }
+    .answer .small { font-size: 0.86rem; color: var(--fg-dim); margin-top: 7px;
+                     line-height: 1.55; }
+
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+             gap: 10px; margin-top: 16px; }
+    .stat { background: var(--surface-2); border: 1px solid var(--line-soft);
+            border-radius: 4px; padding: 13px 14px; }
+    .stat.flag { border-color: rgba(196,112,106,0.3); }
+    .stat h4 { font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.1em;
+               color: var(--fg-faint); margin-bottom: 7px; font-weight: 700; }
+    .stat .v { font-size: 1.35rem; font-weight: 600; color: var(--fg); line-height: 1.1; }
+    .stat.flag .v { color: var(--bad); }
+    .stat.bat  .v { color: var(--batch); }
+    .stat .u { font-size: 0.72rem; color: var(--fg-faint); margin-top: 5px; line-height: 1.4; }
+
+    /* ---- timeline ---- */
+    .row { margin-bottom: 12px; }
+    .row .name { font-size: 0.76rem; color: var(--fg-dim); margin-bottom: 5px; }
+    .track { position: relative; height: 22px; background: var(--sunken);
+             border-radius: 3px; overflow: hidden; }
+    .blk { position: absolute; top: 0; height: 100%; }
+    .blk.pick  { background: var(--pick); }
+    .blk.pack  { background: var(--pack); }
+    .blk.batch { background: var(--batch); }
+    .blk.off   { background: var(--line); }
+    .blk.done  { opacity: 0.22; }
+    .axis { position: relative; height: 14px; font-size: 0.68rem; color: var(--fg-faint);
+            margin-top: 3px; }
+    .axis span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+    .axis span:first-child { transform: none; }
+    .axis span:last-child { transform: translateX(-100%); }
+
+    /* ---- tables ---- */
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    th, td { padding: 9px 8px; text-align: right; }
+    th:first-child, td:first-child { text-align: left; }
+    thead th { font-size: 0.64rem; text-transform: uppercase; letter-spacing: 0.1em;
+               color: var(--fg-faint); border-bottom: 1px solid var(--line);
+               padding-bottom: 8px; font-weight: 700; }
+    tbody td { border-bottom: 1px solid var(--line-soft); color: var(--fg-dim); }
+    tbody td:first-child { color: var(--fg); }
+    tbody tr.zero td { color: var(--fg-faint); }
+    tfoot th { font-size: 0.78rem; color: var(--fg-dim); font-weight: 600;
+               border-top: 1px solid var(--line); padding-top: 10px; }
+    td.grp { font-weight: 600; }
+    td.bad, tbody td.bad { color: var(--bad); font-weight: 600; }
+    .dot { display: inline-block; width: 7px; height: 7px; border-radius: 1px;
+           margin-right: 8px; vertical-align: middle; }
+    .dot.pick { background: var(--pick); }
+    .dot.pack { background: var(--pack); }
+    .dot.batch { background: var(--batch); }
+    .note { margin-top: 12px; font-size: 0.78rem; color: var(--fg-faint); line-height: 1.6; }
+
+    /* ---- observations ---- */
+    ul.plan { list-style: none; }
+    .plan li {
+        padding: 13px 15px; margin-bottom: 8px; background: var(--surface-2);
+        border: 1px solid var(--line-soft); border-left: 2px solid var(--fg-faint);
+        border-radius: 4px;
+    }
+    .plan li.high { border-left-color: var(--bad); }
+    .plan li.med  { border-left-color: var(--warn); }
+    .plan li.low  { border-left-color: var(--ok); }
+    .plan .t { font-weight: 600; margin-bottom: 4px; font-size: 0.9rem; color: var(--fg); }
+    .plan .d { color: var(--fg-dim); font-size: 0.83rem; line-height: 1.6; }
+
+    .foot { color: var(--fg-faint); font-size: 0.73rem; margin-top: 18px; line-height: 1.7; }
+    .hide { display: none; }
+
+    @media (max-width: 560px) {
+        body { padding: 18px 12px 30px; }
+        section { padding: 18px 15px; }
+        .stream .sgrid { grid-template-columns: 1fr 1fr; }
+        .stats { grid-template-columns: 1fr 1fr; }
+        .answer .big { font-size: 1.2rem; }
+        .field input { font-size: 1rem; }
+        .tab { padding: 8px 12px; font-size: 0.78rem; max-width: 132px; }
+        table { font-size: 0.74rem; } th, td { padding: 7px 4px; }
+    }
+</style>
+</head>
+<body>
+<div class="wrap">
+    <header class="top">
+        <h1>Labor Forecast</h1>
+        <span class="shift">7:00 AM &ndash; 3:30 PM &middot; 7.5 productive hours</span>
+    </header>
+
+    <div class="tabs" id="tabs"></div>
+    <div class="card" id="panels"></div>
+
+    <p class="foot">
+        Paid 15 min breaks at 9:00 AM and 2:00 PM &middot; unpaid 30 min lunch at noon<br>
+        7.5 productive hours &middot; rates, prep factors and wages are set inside this file
+    </p>
+</div>
+
+<script>
+/* ══════════════════════════════════════════════════════════════
+   EDIT HERE — nothing below this block needs touching.
+
+   STREAM TYPES. Each order type is a stream with its own math.
+   Every rate and prep factor is editable per-stream in the UI, so
+   these are just the defaults a new stream starts with.
+
+     mode  line  = separate pickers AND packers (a pick & pack line)
+           batch = one person picks and packs their own orders
+           pick  = pick-only, no separate pack step (LTL)
+     unit  orders = count in orders
+           units  = count in units (LTL moves ~64 units per pick)
+     pickRate / packRate = per person, per hour, in that unit
+     prep   = multiplier on time needed (1.25 = 25% extra for prep)
+   ══════════════════════════════════════════════════════════════ */
+
+const STREAM_TYPES = {
+    line:  { label: 'Pick &amp; pack line', mode: 'line',  unit: 'orders',
+             pickRate: 65,  packRate: 55,  prep: 1    },
+    batch: { label: 'Batch',               mode: 'batch', unit: 'orders',
+             pickRate: 65,  packRate: 55,  prep: 1    },
+    b2b:   { label: 'B2B',                  mode: 'line',  unit: 'orders',
+             pickRate: 32.5, packRate: 27.5, prep: 1   },
+    ltl:   { label: 'LTL',                  mode: 'pick',  unit: 'units',
+             pickRate: 1685, packRate: 0,   prep: 1.25 }
+};
+
+const WAGE = 24;        // $/hr, all roles. Computed but NOT shown --
+                        // wired up for the admin version of this page.
+
+// Shift: on the clock 7:00 AM, off 3:30 PM. Offsets are minutes after 7:00.
+const SHIFT_MIN = 8 * 60 + 30;                  // 510 clock minutes
+const BREAKS = [
+    { at: 2 * 60, min: 15, paid: true  },       //  9:00 AM
+    { at: 5 * 60, min: 30, paid: false },       // 12:00 PM lunch
+    { at: 7 * 60, min: 15, paid: true  }        //  2:00 PM
+];
+// => 450 productive minutes (7.5 h) inside 8.0 paid hours
+
+/* ══════════════════════════════════════════════════════════════
+   MODEL
+
+   A team is a list of streams. Each stream is one order type with
+   its own crew, its own rate(s), and its own count. Streams run
+   independently; the team is done when the SLOWEST stream is done.
+
+   Breaks hit everyone at the same clock time, so they stretch the
+   day without changing which stream is the constraint.
+   ══════════════════════════════════════════════════════════════ */
+
+const onBreak = t => BREAKS.some(b => t >= b.at && t < b.at + b.min);
+
+// Productive clock minutes in [from, to). Overtime past the bell has no breaks.
+function productiveMin(from, to) {
+    let m = 0;
+    for (let t = Math.max(0, from); t < to; t++) if (t >= SHIFT_MIN || !onBreak(t)) m++;
+    return m;
+}
+const FULL_MIN = productiveMin(0, SHIFT_MIN);   // 450
+
+// Productive minutes needed -> clock minutes after 7:00 AM.
+function clockAt(needMin) {
+    if (!isFinite(needMin)) return Infinity;
+    if (needMin <= 0) return 0;
+    let acc = 0;
+    for (let t = 0; t < SHIFT_MIN; t++) {
+        if (!onBreak(t) && ++acc >= needMin) return t + 1;
+    }
+    return SHIFT_MIN + (needMin - acc);         // straight into overtime
+}
+
+// Productive minutes a stream needs to finish its count. `prep` is a
+// multiplier on that time (LTL's untracked labeling = 25% overhead).
+function streamNeed(s, prodMin) {
+    if (s.count <= 0) return 0;
+    if (s.mode === 'line') {
+        const pickNeed = s.pickers > 0 ? (s.count / (s.pickers * s.pickRate)) * 60 : Infinity;
+        const packLost = productiveMin(0, s.delay);
+        const packNeed = s.packers > 0 ? packLost + (s.count / (s.packers * s.packRate)) * 60 : Infinity;
+        return Math.max(pickNeed, packNeed) * s.prep;
+    } else if (s.mode === 'batch') {
+        const rate = s.pickRate * s.packRate / (s.pickRate + s.packRate);
+        return s.people > 0 ? (s.count / (s.people * rate)) * 60 * s.prep : Infinity;
+    } else { // pick
+        return s.people > 0 ? (s.count / (s.people * s.pickRate)) * 60 * s.prep : Infinity;
+    }
+}
+
+function forecastStream(s) {
+    const pickH = FULL_MIN / 60;
+    let cap, need;
+    if (s.mode === 'line') {
+        const packLost = productiveMin(0, s.delay);
+        const packH = (FULL_MIN - packLost) / 60;
+        const pickThru = s.pickers * s.pickRate;
+        const packThru = s.packers * s.packRate;
+        cap = Math.min(pickThru * pickH, packThru * packH) / s.prep;
+        need = s.count <= 0 ? 0 : Math.max(
+            s.pickers > 0 ? (s.count / pickThru) * 60 : Infinity,
+            s.packers > 0 ? packLost + (s.count / packThru) * 60 : Infinity) * s.prep;
+    } else if (s.mode === 'batch') {
+        const rate = s.pickRate * s.packRate / (s.pickRate + s.packRate);
+        const thru = s.people * rate;
+        cap = thru * pickH / s.prep;
+        need = s.count <= 0 ? 0 : (s.people > 0 ? (s.count / thru) * 60 : Infinity) * s.prep;
+    } else { // pick
+        const thru = s.people * s.pickRate;
+        cap = thru * pickH / s.prep;
+        need = s.count <= 0 ? 0 : (s.people > 0 ? (s.count / thru) * 60 : Infinity) * s.prep;
+    }
+    const short = Math.max(0, s.count - cap);
+    return { cap, need, short, finish: clockAt(need) };
+}
+
+function forecastTeam(streams) {
+    const fs = streams.map(forecastStream);
+    const capacity = fs.reduce((a, x) => a + x.cap, 0);
+    const orders   = streams.reduce((a, s) => a + s.count, 0);
+    const short    = fs.reduce((a, x) => a + x.short, 0);
+    // the team finishes when the slowest stream with work is done
+    let finish = 0, limiter = null;
+    streams.forEach((s, i) => {
+        if (s.count > 0 && fs[i].finish > finish) { finish = fs[i].finish; limiter = s; }
+    });
+    return { streams: fs, capacity, orders, short, finish, limiter };
+}
+
+const teamPeople = streams =>
+    streams.reduce((a, s) => a + (s.mode === 'line' ? s.pickers + s.packers : s.people), 0);
+
+// Best whole-person split of a fixed crew across all streams: the one that
+// gets the whole team finished earliest. Greedy — with 4+ streams exhaustive
+// search explodes, and one-person-at-a-time onto the current bottleneck is a
+// solid approximation.
+function bestCrew(streams) {
+    const N = teamPeople(streams);
+    const totalCount = streams.reduce((a, s) => a + s.count, 0);
+    if (N === 0 || totalCount <= 0) return null;
+    const alloc = streams.map(s => ({ ...s, pickers: 0, packers: 0, people: 0 }));
+    for (let i = 0; i < N; i++) {
+        let bi = -1, bNeed = -Infinity;
+        alloc.forEach((st, idx) => {
+            const n = streamNeed(st, FULL_MIN);
+            if (n > bNeed) { bNeed = n; bi = idx; }
+        });
+        const b = alloc[bi];
+        if (b.mode === 'line') {
+            const withP = streamNeed({ ...b, pickers: b.pickers + 1 }, FULL_MIN);
+            const withK = streamNeed({ ...b, packers: b.packers + 1 }, FULL_MIN);
+            if (withP <= withK) b.pickers++; else b.packers++;
+        } else {
+            b.people++;
+        }
+    }
+    return alloc;
+}
+
+// Smallest group of borrowed people that closes a team's gap, given they show
+// up with `freeH` productive hours left in the day. Roles are not
+// interchangeable: batch/pick gaps need that role, and line gaps need whichever
+// of picking/packing is actually short — so the line case searches both.
+function rescue(streams, freeH, avail) {
+    const plan = { pickers: 0, packers: 0, people: 0, closes: true };
+    const freeMin = freeH * 60;
+
+    for (const s of streams) {
+        if (s.count <= 0) continue;
+        const f = forecastStream(s);
+        if (f.short <= 0) continue;
+
+        if (s.mode === 'line') {
+            const pickCap = s.pickers * s.pickRate * (FULL_MIN / 60);
+            const packCap = s.packers * s.packRate * (FULL_MIN / 60);
+            let found = null;
+            for (let t = 1; t <= avail && !found; t++) {
+                for (let p = 0; p <= t; p++) {
+                    if (Math.min(pickCap + p * s.pickRate * freeH,
+                                 packCap + (t - p) * s.packRate * freeH) >= s.count) {
+                        found = { p, k: t - p };
+                        break;
+                    }
+                }
+            }
+            if (found) { plan.pickers += found.p; plan.packers += found.k; }
+            else plan.closes = false;
+        } else {
+            const rate = s.mode === 'batch'
+                ? s.pickRate * s.packRate / (s.pickRate + s.packRate)
+                : s.pickRate;
+            const per = rate * freeH;
+            const n = per > 0 ? Math.ceil(f.short / per) : Infinity;
+            if (n <= avail) plan.people += n; else plan.closes = false;
+        }
+    }
+
+    plan.total = plan.pickers + plan.packers + plan.people;
+    return plan;
+}
+
+/* ── self-check: runs on load, complains in the console ────── */
+function selfTest() {
+    const pass = [];
+    const eq = (label, got, want, tol = 1e-6) => {
+        const ok = Math.abs(got - want) <= tol;
+        pass.push(ok); if (!ok) console.error(`selfTest FAIL — ${label}: got ${got}, want ${want}`);
+    };
+    const yes = (label, ok) => { pass.push(ok); if (!ok) console.error(`selfTest FAIL — ${label}`); };
+    const S = o => {
+        const base = { id: 1, type: 'line', name: 't', pickers: 0, packers: 0, people: 0,
+                       count: 0, delay: 0, pickRate: 65, packRate: 55, prep: 1, ...o };
+        base.mode = STREAM_TYPES[base.type].mode;
+        return base;
+    };
+    const F = streams => forecastTeam(streams);
+
+    eq('productive minutes', FULL_MIN, 450);
+    eq('batch rate', 65 * 55 / 120, 29.7916667);
+
+    // standard line, 10/10 no delay: picked 4875, packable 4125 -> packing binds
+    let f = F([S({ pickers: 10, packers: 10 })]);
+    eq('line capacity', f.capacity, 4125);
+    eq('line short at 3000', F([S({ pickers: 10, packers: 10, count: 3000 })]).short, 0);
+
+    // 3000 line orders at 550/hr = 327.3 productive min -> 1:13 PM (373 after 7:00)
+    f = F([S({ pickers: 10, packers: 10, count: 3000 })]);
+    eq('finish, no delay', f.finish, 373);
+
+    // same, packers starting 90 min late -> 2:58 PM
+    f = F([S({ pickers: 10, packers: 10, count: 3000, delay: 90 })]);
+    eq('finish, 90 min delay', f.finish, 478);
+
+    // a delay straddling the 9:00 break only costs the productive part
+    // (135 min after 7:00 = 9:15 AM; the 9:00 break eats 120-135, so packers
+    //  lose 120 productive min -> 5.5 h of packing -> cap = min(487.5, 302.5))
+    eq('break-straddling delay', forecastStream(S({ pickers: 1, packers: 1, delay: 135 })).cap, 302.5);
+
+    // batch ignores the pack delay and runs its own pool
+    f = F([S({ type: 'batch', people: 10, count: 500, delay: 300 })]);
+    eq('batch capacity', f.capacity, 10 * (65 * 55 / 120) * 7.5);
+    eq('batch ignores pack delay', f.streams[0].need, (500 / (10 * (65 * 55 / 120))) * 60);
+
+    // the day ends with the SLOWER stream
+    f = F([S({ pickers: 10, packers: 10, count: 1000 }),
+           S({ type: 'batch', people: 1, count: 200 })]);
+    eq('slower stream sets the finish', f.finish, Math.max(f.streams[0].finish, f.streams[1].finish));
+    yes('batch stream is the laggard here', f.streams[1].finish > f.streams[0].finish);
+
+    // overtime: 6000 line orders against 4125 of capacity, packing at 550/hr
+    f = F([S({ pickers: 10, packers: 10, count: 6000 })]);
+    eq('shortfall', f.short, 1875);
+    eq('overtime past the bell', f.finish - SHIFT_MIN, (1875 / 550) * 60, 1);
+
+    // a missing role never ships
+    eq('no packers ships nothing', F([S({ pickers: 10, count: 100 })]).capacity, 0);
+    yes('no packers never finishes', !isFinite(F([S({ pickers: 10, count: 100 })]).finish));
+
+    // B2B runs at half the standard line's capacity
+    f = F([S({ type: 'b2b', pickers: 10, packers: 10, count: 2000,
+               pickRate: 32.5, packRate: 27.5 })]);
+    eq('b2b capacity is half', f.capacity, Math.min(10 * 32.5 * 7.5, 10 * 27.5 * 7.5));
+
+    // LTL: pick-only, units, 25% prep overhead
+    f = F([S({ type: 'ltl', people: 1, count: 1685, pickRate: 1685, prep: 1.25 })]);
+    eq('ltl need with prep', f.streams[0].need, 60 * 1.25);          // 1 hr of picks + 25% prep
+    eq('ltl capacity shrinks by prep', f.capacity, 7.5 / 1.25 * 1685);
+
+    // the real LTL example: 742 picks / 47857 units / 28.4 h -> ~1685 units/hr
+    eq('ltl rate from example', 47857 / 28.4, 1685.1, 1);
+
+    // optimiser: all-batch orders and no line orders should empty the line
+    let b = bestCrew([S({ type: 'batch', people: 8, count: 2000 })]);
+    yes('no line work -> everyone batches', b[0].people === 8);
+
+    // and it never returns a plan slower than the one it was handed
+    const cur = F([S({ pickers: 2, packers: 14, count: 3000 }),
+                   S({ type: 'batch', people: 4, count: 400 })]);
+    b = bestCrew([S({ pickers: 2, packers: 14, count: 3000 }),
+                  S({ type: 'batch', people: 4, count: 400 })]);
+    yes('best crew keeps headcount', teamPeople(b) === 20);
+    const bNeed = Math.max(...b.map(s => streamNeed(s, FULL_MIN)));
+    yes('best crew is no slower', bNeed <= Math.max(cur.streams[0].need, cur.streams[1].need) + 1e-6);
+
+    // rescue: 6 pickers / 7 packers against 3200 line orders. Packing binds,
+    // but picking only has 37.5 of slack — so the fix must include pickers.
+    const stuck = [S({ pickers: 6, packers: 7, count: 3200 })];
+    eq('packing binds', forecastStream(stuck[0]).cap, 2887.5);
+    let r = rescue(stuck, 3, 20);
+    yes('rescue closes the gap', r.closes);
+    yes('rescue sends pickers too, not just packers', r.pickers > 0);
+    yes('rescue really covers it',
+        Math.min(6 * 65 * 7.5 + r.pickers * 65 * 3, 7 * 55 * 7.5 + r.packers * 55 * 3) >= 3200);
+
+    // batch gaps can only be closed by batchers
+    const bstuck = [S({ type: 'batch', people: 2, count: 900 })];
+    r = rescue(bstuck, 4, 10);
+    yes('batch gap closed by batchers only', r.people > 0 && r.pickers === 0 && r.packers === 0);
+    yes('enough batchers sent', 2 * (65 * 55 / 120) * 7.5 + r.people * (65 * 55 / 120) * 4 >= 900);
+
+    // not enough hands -> says so instead of pretending
+    yes('rescue admits defeat', !rescue(stuck, 0.25, 1).closes);
+
+    console.log(pass.every(Boolean) ? `selfTest: ${pass.length}/${pass.length} passed`
+                                    : 'selfTest: FAILURES above');
+}
+
+/* ══════════════════════════════════════════════════════════════
+   VIEW
+   ══════════════════════════════════════════════════════════════ */
+const $ = id => document.getElementById(id);
+const n0 = v => Math.round(v).toLocaleString();
+
+// minutes after 7:00 AM -> "2:15 PM"
+function clock(m) {
+    if (!isFinite(m)) return 'never';
+    const total = 7 * 60 + Math.round(m);
+    const h24 = Math.floor(total / 60) % 24, mm = String(total % 60).padStart(2, '0');
+    return `${h24 % 12 === 0 ? 12 : h24 % 12}:${mm} ${h24 % 24 < 12 ? 'AM' : 'PM'}`;
+}
+const hm = h => {
+    const m = Math.round(h * 60);
+    if (!isFinite(m)) return '—';
+    return m >= 60 ? `${Math.floor(m / 60)} h ${m % 60 ? (m % 60) + ' min' : ''}`.trim()
+                   : `${m} min`;
+};
+
+/* ── team state: JS objects are the state; the DOM is re-rendered ── */
+let teams = [];          // [{ id, name, streams: [...] }]
+let seq = 0, sseq = 0;
+let active = null;       // team id, or 'all'
+let results = {};        // teamId -> { i, f } as of the last Calculate
+let calcAt = null;
+let dirty = true;
+
+const num = v => { const x = parseFloat(v); return isNaN(x) || x < 0 ? 0 : x; };
+
+function newStream(type) {
+    const t = STREAM_TYPES[type];
+    return { id: ++sseq, type, mode: t.mode, name: t.label.replace(/&amp;/g, '&'),
+             pickers: 0, packers: 0, people: 0, count: 0, delay: 0,
+             pickRate: t.pickRate, packRate: t.packRate, prep: t.prep };
+}
+
+function readTeam(id) {
+    const t = teams.find(x => x.id === id);
+    return { streams: t.streams.map(s => ({ ...s })) };
+}
+
+/* ── stream card markup ─────────────────────────────────────── */
+function streamField(s, key, label, note, cls = '') {
+    const v = s[key];
+    return `<div class="field ${cls} ${key === 'pickers' || key === 'packers' ? 'crew-line' : ''}
+             ${key === 'people' ? 'crew-people' : ''} ${key === 'delay' ? 'f-delay' : ''}
+             ${key === 'pickRate' ? 'f-pickrate' : ''} ${key === 'packRate' ? 'f-packrate' : ''}
+             ${key === 'prep' ? 'f-prep' : ''}">
+        <label>${label}${note ? `<span class="note">${note}</span>` : ''}</label>
+        <input type="number" id="s-${s.id}-${key}" min="0" step="1" value="${v}"
+               autocomplete="off" data-stream="${s.id}" data-key="${key}">
+    </div>`;
+}
+
+function streamHTML(s) {
+    const t = STREAM_TYPES[s.type];
+    const isLine = t.mode === 'line';
+    const unit = t.unit === 'units' ? 'Units' : 'Orders';
+    return `
+    <div class="stream" id="stream-${s.id}">
+        <div class="shead">
+            <input type="text" class="sname" id="s-${s.id}-name" value="${s.name}"
+                   autocomplete="off" data-stream="${s.id}" data-key="name">
+            <select id="s-${s.id}-type" data-stream="${s.id}" data-key="type">
+                ${Object.entries(STREAM_TYPES).map(([k, v]) =>
+                    `<option value="${k}" ${k === s.type ? 'selected' : ''}>${v.label}</option>`).join('')}
+            </select>
+            <button type="button" data-rmstream="${s.id}">Remove</button>
+        </div>
+        <div class="sgrid">
+            ${isLine ? streamField(s, 'pickers', 'Pickers') : ''}
+            ${isLine ? streamField(s, 'packers', 'Packers') : ''}
+            ${!isLine ? streamField(s, 'people', t.mode === 'batch' ? 'People' : 'People', 'pick + pack') : ''}
+            ${streamField(s, 'count', unit, t.unit === 'units' ? 'units' : '')}
+            ${isLine ? streamField(s, 'delay', 'Pack delay', 'min after 7:00') : ''}
+            ${streamField(s, 'pickRate', 'Pick rate', '/hr', 'f-pickrate')}
+            ${isLine ? streamField(s, 'packRate', 'Pack rate', '/hr', 'f-packrate') : ''}
+            ${streamField(s, 'prep', 'Prep factor', '× time', 'f-prep')}
+        </div>
+    </div>`;
+}
+
+function panelHTML(id, name) {
+    const t = teams.find(x => x.id === id);
+    return `
+    <div class="panel" id="panel-${id}">
+        <section class="alt">
+            <div class="phead">
+                <div class="nm">
+                    <label for="name-${id}">Team name</label>
+                    <input id="name-${id}" type="text" value="${name}" autocomplete="off">
+                </div>
+                <button type="button" data-rm="${id}">Remove</button>
+            </div>
+            <div id="streams-${id}">
+                ${t.streams.map(streamHTML).join('')}
+                <button type="button" class="addstream" data-addstream="${id}">+ Add stream</button>
+            </div>
+            <div class="calcrow">
+                <button type="button" class="btn" data-calc="1">Calculate</button>
+                <span class="status"></span>
+            </div>
+        </section>
+        <section>
+            <div id="answer-${id}"></div>
+            <div class="stats" id="stats-${id}"></div>
+        </section>
+        <section class="alt"><h2>The day</h2><div id="timeline-${id}"></div></section>
+        <section><h2>Team plan</h2><div id="teams-${id}"></div></section>
+        <section class="alt"><h2>Gameplan</h2><ul class="plan" id="plan-${id}"></ul></section>
+    </div>`;
+}
+
+function renderTeamPanel(id) {
+    const t = teams.find(x => x.id === id);
+    $(`streams-${id}`).innerHTML =
+        t.streams.map(streamHTML).join('')
+        + `<button type="button" class="addstream" data-addstream="${id}">+ Add stream</button>`;
+}
+
+/* ── rendering the results ─────────────────────────────────── */
+function renderAnswer(id, i, f) {
+    const crew = teamPeople(i.streams);
+    let cls, big, small;
+    if (crew === 0) {
+        cls = 'info'; big = 'No crew assigned'; small = 'Enter today\'s headcount above.';
+    } else if (f.orders === 0) {
+        cls = 'info'; big = `${n0(f.capacity)} ${f.capacity === 1 ? 'unit' : 'units'}`;
+        small = `is what this crew can ship by 3:30 PM across ${i.streams.length}
+                 ${i.streams.length === 1 ? 'stream' : 'streams'}. Enter today's counts for a finish time.`;
+    } else if (f.short === 0) {
+        cls = 'good'; big = `All ${n0(f.orders)} out by ${clock(f.finish)}`;
+        small = f.limiter
+            ? `${f.limiter.name} is last to finish; the rest are done earlier.`
+            : `Everything lands together.`;
+    } else {
+        cls = 'short'; big = `${n0(f.short)} short at 3:30 PM`;
+        small = isFinite(f.finish)
+            ? `Needs ${hm((f.finish - SHIFT_MIN) / 60)} of overtime — done at ${clock(f.finish)}.`
+            : `A stream has no crew, so these never ship. Fix the crew first.`;
+    }
+    $(`answer-${id}`).innerHTML =
+        `<div class="answer ${cls}"><div class="big">${big}</div><div class="small">${small}</div></div>`;
+}
+
+function renderStats(id, i, f) {
+    const c = [];
+    const empty = teamPeople(i.streams) === 0;
+    c.push(`<div class="stat"><h4>Capacity</h4><div class="v">${n0(f.capacity)}</div>
+        <div class="u">units by 3:30 PM</div></div>`);
+    c.push(`<div class="stat"><h4>Ordered</h4><div class="v">${n0(f.orders)}</div>
+        <div class="u">across ${i.streams.length} ${i.streams.length === 1 ? 'stream' : 'streams'}</div></div>`);
+    c.push(`<div class="stat ${f.short > 0 ? 'flag' : ''}"><h4>${f.short > 0 ? 'Short' : 'Headroom'}</h4>
+        <div class="v">${n0(f.short > 0 ? f.short : Math.max(0, f.capacity - f.orders))}</div>
+        <div class="u">${f.short > 0 ? 'units miss the bell' : 'units of headroom'}</div></div>`);
+    c.push(`<div class="stat ${empty ? '' : f.finish > SHIFT_MIN ? 'flag' : ''}"><h4>Done by</h4>
+        <div class="v">${f.orders > 0 ? clock(f.finish) : '—'}</div>
+        <div class="u">${f.orders > 0 && f.finish > SHIFT_MIN ? 'overtime' : 'within the shift'}</div></div>`);
+    $(`stats-${id}`).innerHTML = c.join('');
+}
+
+function renderTimeline(id, i, f) {
+    const span = Math.max(SHIFT_MIN, isFinite(f.finish) ? f.finish : 0);
+    const pc = m => (m / span) * 100;
+    const blocks = (from, css, doneAt) => {
+        const segs = [];
+        let cur = from;
+        for (const b of BREAKS) {
+            if (b.at + b.min <= from) continue;
+            if (b.at > cur) segs.push([cur, b.at]);
+            cur = Math.max(cur, b.at + b.min);
+        }
+        if (cur < span) segs.push([cur, span]);
+        return segs.map(([s, e]) => {
+            const cut = Math.max(s, Math.min(e, doneAt));
+            return (cut > s ? `<div class="blk ${css}" style="left:${pc(s)}%;width:${pc(cut - s)}%"></div>` : '')
+                 + (e > cut ? `<div class="blk ${css} done" style="left:${pc(cut)}%;width:${pc(e - cut)}%"></div>` : '');
+        }).join('');
+    };
+    const row = (name, css, from, doneAt, show) => !show ? '' : `
+        <div class="row"><div class="name">${name}</div>
+            <div class="track">
+                ${from > 0 ? `<div class="blk off" style="left:0;width:${pc(from)}%"></div>` : ''}
+                ${blocks(from, css, isFinite(doneAt) ? doneAt : span)}
+            </div></div>`;
+
+    const otTick = span > SHIFT_MIN;
+    const crowded = otTick && (span - SHIFT_MIN) / span < 0.09;
+    const ticks = [0, 120, 300, 420, 510]
+        .filter(m => m <= span && !(m === SHIFT_MIN && crowded))
+        .map(m => `<span style="left:${pc(m)}%">${clock(m)}</span>`).join('')
+        + (otTick ? `<span style="left:100%">${clock(span)}</span>` : '');
+
+    if (teamPeople(i.streams) === 0) {
+        $(`timeline-${id}`).innerHTML = `<p class="note">Enter a crew to see the day.</p>`;
+        return;
+    }
+
+    const rows = i.streams.map((s, idx) => {
+        const t = STREAM_TYPES[s.type];
+        const done = s.count > 0 ? f.streams[idx].finish : Infinity;
+        const heads = s.mode === 'line' ? s.pickers + s.packers : s.people;
+        if (heads === 0) return '';
+        const css = s.mode === 'line' ? 'pick' : 'batch';
+        const from = s.mode === 'line' ? s.delay : 0;
+        const label = `${s.name} — ${heads} on, from ${clock(from)}`;
+        return row(label, css, from, done, true);
+    }).join('');
+
+    $(`timeline-${id}`).innerHTML = rows + `<div class="axis">${ticks}</div>`;
+}
+
+function renderTeamTable(id, i, f) {
+    const rows = i.streams.map((s, idx) => {
+        const t = STREAM_TYPES[s.type];
+        const fs = f.streams[idx];
+        const heads = s.mode === 'line' ? s.pickers + s.packers : s.people;
+        const rate = s.mode === 'line'
+            ? Math.min(s.pickers * s.pickRate, s.packers * s.packRate)
+            : s.mode === 'batch' ? s.people * (s.pickRate * s.packRate / (s.pickRate + s.packRate))
+                                 : s.people * s.pickRate;
+        const done = s.count > 0 ? clock(fs.finish) : '—';
+        const css = s.mode === 'line' ? 'pick' : 'batch';
+        return `<tr class="${heads === 0 ? 'zero' : ''}">
+            <td class="grp"><span class="dot ${css}"></span>${s.name}</td>
+            <td>${heads}</td><td>${s.mode === 'line' ? clock(s.delay) : clock(0)}</td>
+            <td>${hm(fs.need / 60)}</td><td>${n0(rate)}</td>
+            <td>${heads === 0 ? '—' : done}</td></tr>`;
+    }).join('');
+    const crew = teamPeople(i.streams);
+    $(`teams-${id}`).innerHTML = `
+        <table>
+            <thead><tr><th>Stream</th><th>People</th><th>Starts</th>
+                       <th>Working</th><th>Units/hr</th><th>Done by</th></tr></thead>
+            <tbody>${rows}</tbody>
+            <tfoot><tr><th>Team</th><th>${crew}</th><th></th><th></th>
+                <th>${n0(f.capacity / (FULL_MIN / 60))}</th>
+                <th>${f.orders > 0 ? clock(f.finish) : '—'}</th></tr></tfoot>
+        </table>
+        <p class="note">Each stream runs its own crew. The team finishes when the
+            slowest stream does (${f.limiter ? f.limiter.name : '—'}).</p>`;
+}
+
+function renderPlan(id, i, f) {
+    const items = [];
+    const add = (p, t, d) => items.push({ p, t, d });
+    const crew = teamPeople(i.streams);
+
+    if (crew === 0) {
+        $(`plan-${id}`).innerHTML = `<li style="color:#999">Enter a crew to see recommendations.</li>`;
+        return;
+    }
+
+    // a stream with people but no orders
+    i.streams.forEach((s, idx) => {
+        const heads = s.mode === 'line' ? s.pickers + s.packers : s.people;
+        if (heads > 0 && s.count === 0)
+            add('med', `${s.name} has people but no work`,
+                `${heads} ${heads === 1 ? 'person is' : 'people are'} staffed with nothing
+                 assigned. Give it orders or move them to a stream that is short.`);
+    });
+
+    // the whole point: where should these people actually stand
+    const best = bestCrew(i.streams);
+    if (best) {
+        const curNeed = Math.max(...i.streams.map(s => streamNeed(s, FULL_MIN)));
+        const bestNeed = Math.max(...best.map(s => streamNeed(s, FULL_MIN)));
+        if (bestNeed < curNeed - 5) {
+            const d = i.streams.map((s, idx) => {
+                const b = best[idx];
+                const n = s.mode === 'line'
+                    ? (b.pickers - s.pickers) + (b.packers - s.packers)
+                    : b.people - s.people;
+                return n === 0 ? null : `${n > 0 ? '+' : ''}${n} to ${s.name}`;
+            }).filter(Boolean).join(', ');
+            const saved = isFinite(f.finish)
+                ? `finishes ${hm((f.finish - clockAt(bestNeed)) / 60)} earlier`
+                : `actually finishes the day`;
+            add('high', `Re-split the crew across streams`,
+                `Same ${crew} people, ${saved} — done at ${clock(clockAt(bestNeed))}
+                 instead of ${clock(f.finish)}. Change: ${d}.`);
+        }
+    }
+
+    // per-stream shortfalls
+    i.streams.forEach((s, idx) => {
+        const fs = f.streams[idx];
+        if (fs.short > 0.5)
+            add('high', `${s.name} comes up ${n0(fs.short)} short`,
+                isFinite(fs.finish)
+                    ? `It takes ${hm((fs.finish - SHIFT_MIN) / 60)} of overtime to clear it.`
+                    : `A role is empty, so these never ship. Fix the crew first.`);
+    });
+
+    if (items.length === 0)
+        add('low', 'Nothing to fix',
+            'Every stream clears its work, nothing is left over, no one is waiting. Run it as staffed.');
+
+    $(`plan-${id}`).innerHTML = items.map(x => `
+        <li class="${x.p}"><div class="t">${x.t}</div><div class="d">${x.d}</div></li>`).join('');
+}
+
+function renderSummary() {
+    const all = teams.filter(t => results[t.id])
+                     .map(t => ({ t, i: results[t.id].i, f: results[t.id].f }));
+    const pending = teams.length - all.length;
+
+    if (all.length === 0) {
+        $('panel-all').innerHTML = `
+            <section>
+                <div class="answer info"><div class="big">Nothing calculated yet</div>
+                     <div class="small">Fill in the teams and press Calculate to see the whole floor.</div></div>
+                <div class="calcrow">
+                    <button type="button" class="btn" data-calc="1">Calculate</button>
+                    <span class="status"></span>
+                </div>
+            </section>`;
+        renderStatus();
+        return;
+    }
+    const sum = k => all.reduce((s, x) => s + x.f[k], 0);
+    const crew = all.reduce((s, x) => s + teamPeople(x.i.streams), 0);
+    const orders = sum('orders'), capacity = sum('capacity'), short = sum('short');
+    const last = all.reduce((m, x) => Math.max(m, x.f.orders > 0 ? x.f.finish : 0), 0);
+    const slowest = all.filter(x => x.f.orders > 0)
+        .sort((a, b) => b.f.finish - a.f.finish)[0];
+
+    let cls, big, small;
+    if (crew === 0) { cls = 'info'; big = 'No crew assigned'; small = 'Fill in a team to start.'; }
+    else if (orders === 0) {
+        cls = 'info'; big = `${n0(capacity)} units`;
+        small = `is what all ${teams.length} teams can ship by 3:30 PM with ${crew} people.`;
+    } else if (short === 0) {
+        cls = 'good'; big = `All ${n0(orders)} out by ${clock(last)}`;
+        small = slowest ? `${slowest.t.name} is the last to finish.` : '';
+    } else {
+        cls = 'short'; big = `${n0(short)} short at 3:30 PM`;
+        small = `Across ${crew} people in ${teams.length} teams.`
+              + (isFinite(last) ? ` Everything clears at ${clock(last)}.` : '');
+    }
+
+    const rows = all.map(({ t, i, f }) => {
+        const heads = teamPeople(i.streams);
+        return `<tr class="${heads === 0 ? 'zero' : ''}">
+            <td class="grp">${t.name}</td>
+            <td>${heads}</td>
+            <td>${n0(f.orders)}</td>
+            <td>${n0(f.capacity)}</td>
+            <td class="${f.short > 0 ? 'bad' : ''}">${f.short > 0 ? n0(f.short) : '—'}</td>
+            <td class="${isFinite(f.finish) && f.finish > SHIFT_MIN ? 'bad' : ''}">${
+                f.orders > 0 ? clock(f.finish) : '—'}</td>
+        </tr>`;
+    }).join('');
+
+    /* ── observations: who should go help whom once their own work is done ── */
+    const obs = [];
+    const say = (p, t, d) => obs.push({ p, t, d });
+
+    const pool = all
+        .filter(x => x.f.orders > 0 && x.f.short === 0
+                     && isFinite(x.f.finish) && x.f.finish < SHIFT_MIN - 15)
+        .map(x => ({ name: x.t.name, at: x.f.finish,
+                     heads: teamPeople(x.i.streams),
+                     freeH: productiveMin(x.f.finish, SHIFT_MIN) / 60 }))
+        .filter(d => d.heads > 0)
+        .sort((a, b) => a.at - b.at);
+    pool.forEach(d => d.left = d.heads);
+
+    const needy = all.filter(x => x.f.short > 0).sort((a, b) => b.f.short - a.f.short);
+
+    if (crew > 0 && orders > 0) {
+        if (short > 0 && capacity >= orders)
+            say('high', `The floor has the capacity — it is in the wrong teams`,
+                `${n0(capacity)} of capacity against ${n0(orders)} ordered, yet
+                 ${n0(short)} still miss the bell. Capacity does not move between
+                 teams on its own, so someone has to walk.`);
+
+        let helped = 0;
+        for (const x of needy) {
+            for (const d of pool) {
+                if (d.left <= 0) continue;
+                const p = rescue(x.i.streams, d.freeH, d.left);
+                if (p.total === 0) continue;
+                const who = [[p.pickers, 'picker'], [p.packers, 'packer'], [p.people, 'person']]
+                    .filter(([n]) => n > 0)
+                    .map(([n, r]) => `${n} ${r}${n === 1 ? '' : 's'}`).join(' and ');
+                if (p.closes) {
+                    helped++;
+                    d.left -= p.total;
+                    say('high',
+                        `Move ${p.total} ${p.total === 1 ? 'person' : 'people'}: ${d.name} → ${x.t.name}`,
+                        `${d.name} is done at ${clock(d.at)} with ${d.heads} people and
+                         ${hm(d.freeH)} left in the day. Sending ${who} over closes
+                         ${x.t.name}'s ${n0(x.f.short)}-unit gap before 3:30 PM.`);
+                    break;
+                }
+            }
+        }
+
+        if (needy.length > 0 && helped === 0 && short > 0)
+            say('high', `No team can cover the ${n0(short)}-unit gap`,
+                pool.length === 0
+                    ? `Every team runs to the bell, so nobody frees up to help.
+                       This needs overtime or more people on the floor.`
+                    : `The teams that finish early do not free up enough time or
+                       enough people to close it. Plan on overtime.`);
+
+        if (needy.length === 0 && pool.length > 0) {
+            const free = pool.reduce((s, d) => s + d.heads, 0);
+            say('med', `${free} ${free === 1 ? 'person finishes' : 'people finish'} early with nothing else to do`,
+                `${pool.map(d => `${d.name} is done at ${clock(d.at)} (${d.heads}
+                   ${d.heads === 1 ? 'person' : 'people'}, ${hm(d.freeH)} left)`).join('; ')}.
+                 No other team is behind, so pull work forward or send them home early.`);
+        }
+
+        const done = all.filter(x => x.f.orders > 0 && isFinite(x.f.finish)).map(x => x.f.finish);
+        if (done.length > 1) {
+            const spread = Math.max(...done) - Math.min(...done);
+            if (spread > 60)
+                say('med', `${hm(spread / 60)} between the first and last team to finish`,
+                    `${slowest ? slowest.t.name : 'One team'} carries the day while others
+                     wrap up early. Evening out the order counts across teams would pull
+                     the whole floor in sooner.`);
+        }
+    }
+
+    all.filter(x => teamPeople(x.i.streams) > 0 && x.f.orders === 0)
+       .forEach(x => say('med', `${x.t.name} has people but no orders`,
+                `${teamPeople(x.i.streams)} people are staffed with nothing
+                 assigned. Give them orders or move them to a team that is short.`));
+
+    if (crew > 0 && orders > 0 && obs.length === 0)
+        say('low', 'The floor is in good shape',
+            `Every team clears its work by 3:30 PM and nobody is left idle for long.`);
+
+    const obsHTML = obs.length === 0 ? '' : `
+        <section><h2>What this means</h2>
+            <ul class="plan">${obs.map(x => `
+                <li class="${x.p}"><div class="t">${x.t}</div><div class="d">${x.d}</div></li>`)
+                .join('')}</ul></section>`;
+
+    $('panel-all').innerHTML = `
+        <section>
+            <div class="answer ${cls}"><div class="big">${big}</div>
+                 <div class="small">${small}</div></div>
+            <div class="stats">
+                <div class="stat"><h4>People</h4><div class="v">${crew}</div>
+                    <div class="u">across ${teams.length} teams</div></div>
+                <div class="stat"><h4>Units</h4><div class="v">${n0(orders)}</div>
+                    <div class="u">ordered today</div></div>
+                <div class="stat"><h4>Capacity</h4><div class="v">${n0(capacity)}</div>
+                    <div class="u">units by 3:30 PM</div></div>
+                <div class="stat ${short > 0 ? 'flag' : ''}"><h4>${short > 0 ? 'Short' : 'Headroom'}</h4>
+                    <div class="v">${n0(short > 0 ? short : capacity - orders)}</div>
+                    <div class="u">units</div></div>
+            </div>
+        </section>
+        <section class="alt">
+            <h2>All teams</h2>
+            <table>
+                <thead><tr><th>Team</th><th>People</th><th>Units</th>
+                           <th>Capacity</th><th>Short</th><th>Done by</th></tr></thead>
+                <tbody>${rows}</tbody>
+                <tfoot><tr><th>Total</th><th>${crew} people</th><th>${n0(orders)}</th>
+                    <th>${n0(capacity)}</th><th>${short > 0 ? n0(short) : '—'}</th>
+                    <th>${orders > 0 ? clock(last) : '—'}</th></tr></tfoot>
+            </table>
+            <p class="note">Each team works only its own streams. The moves below are what
+                it would take to change that.${pending > 0
+                    ? ` <strong>${pending} team${pending === 1 ? '' : 's'} not included</strong> —
+                        press Calculate to bring ${pending === 1 ? 'it' : 'them'} in.` : ''}</p>
+        </section>
+        ${obsHTML}
+        <section>
+            <div class="calcrow" style="margin-top:0;padding-top:0;border-top:none">
+                <button type="button" class="btn" data-calc="1">Calculate</button>
+                <span class="status"></span>
+            </div>
+        </section>`;
+
+    renderStatus();
+}
+
+/* ══════════════════════════════════════════════════════════════
+   SAVE HOOK
+   ══════════════════════════════════════════════════════════════ */
+async function saveSnapshot(snapshot) {
+    // await fetch('/api/forecasts', {
+    //     method: 'POST',
+    //     headers: { 'Content-Type': 'application/json' },
+    //     body: JSON.stringify(snapshot)
+    // });
+    console.log('[snapshot] not saved -- no database connected yet:', snapshot);
+    return { saved: false };
+}
+
+function buildSnapshot(at) {
+    const rows = teams.filter(t => results[t.id]).map(t => {
+        const { i, f } = results[t.id];
+        return {
+            teamId: t.id,
+            name: t.name,
+            streams: i.streams.map((s, idx) => ({
+                name: s.name, type: s.type,
+                mode: STREAM_TYPES[s.type].mode, unit: STREAM_TYPES[s.type].unit,
+                pickers: s.pickers, packers: s.packers, people: s.people,
+                count: s.count, packDelayMinutes: s.delay,
+                pickRate: s.pickRate, packRate: s.packRate, prepFactor: s.prep,
+                capacity: Math.round(f.streams[idx].cap),
+                short: Math.round(f.streams[idx].short),
+                finishClock: s.count > 0 && isFinite(f.streams[idx].finish)
+                    ? clock(f.streams[idx].finish) : null
+            })),
+            result: {
+                totalCapacity: Math.round(f.capacity),
+                ordersShort: Math.round(f.short),
+                finishClock: f.orders > 0 && isFinite(f.finish) ? clock(f.finish) : null,
+                overtimeMinutes: f.orders > 0 && isFinite(f.finish)
+                    ? Math.max(0, Math.round(f.finish - SHIFT_MIN)) : null,
+                laborCost: Math.round(teamPeople(i.streams) * WAGE
+                    * (FULL_MIN + BREAKS.filter(b => b.paid).reduce((s, b) => s + b.min, 0)) / 60)
+            }
+        };
+    });
+    const tot = (pick) => rows.reduce((s, r) => s + pick(r), 0);
+    return {
+        savedAt: at.toISOString(),
+        shift: {
+            start: '07:00', end: '15:30',
+            productiveHours: FULL_MIN / 60,
+            breaks: BREAKS.map(b => ({ minutesAfterStart: b.at, minutes: b.min, paid: b.paid }))
+        },
+        streamTypes: Object.fromEntries(Object.entries(STREAM_TYPES).map(([k, v]) =>
+            [k, { mode: v.mode, unit: v.unit, pickRate: v.pickRate, packRate: v.packRate, prep: v.prep }])),
+        wage: WAGE,
+        teams: rows,
+        floor: {
+            people: tot(r => r.streams.reduce((s, st) => s + (st.mode === 'line' ? st.pickers + st.packers : st.people), 0)),
+            units: tot(r => r.streams.reduce((s, st) => s + st.count, 0)),
+            capacity: tot(r => r.result.totalCapacity),
+            short: tot(r => r.result.ordersShort),
+            laborCost: tot(r => r.result.laborCost)
+        }
+    };
+}
+
+/* ── calculate ─────────────────────────────────────────────── */
+function markDirty() { dirty = true; renderStatus(); }
+
+function renderStatus() {
+    const txt = dirty
+        ? (calcAt ? 'Inputs changed since the last calculation' : 'Enter the numbers, then press Calculate')
+        : `Calculated ${calcAt.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`;
+    document.querySelectorAll('.status').forEach(el => {
+        el.textContent = txt;
+        el.classList.toggle('stale', dirty);
+    });
+}
+
+async function calculate() {
+    results = {};
+    teams.forEach(t => {
+        const i = readTeam(t.id);
+        results[t.id] = { i, f: forecastTeam(i.streams) };
+    });
+    calcAt = new Date();
+    dirty = false;
+    renderAll();
+    renderStatus();
+    await saveSnapshot(buildSnapshot(calcAt));
+}
+
+/* ── tabs ─────────────────────────────────────────────────── */
+function renderTabs() {
+    $('tabs').innerHTML =
+        teams.map(t => `<button type="button" class="tab ${active === t.id ? 'on' : ''}"
+                                data-go="${t.id}">${t.name || 'Team'}</button>`).join('')
+        + `<button type="button" class="tab add" data-add="1">+ Team</button>`
+        + (teams.length > 1
+            ? `<button type="button" class="tab all ${active === 'all' ? 'on' : ''}"
+                       data-go="all">All teams</button>` : '');
+}
+
+function show(which) {
+    active = which;
+    document.querySelectorAll('.panel').forEach(p => p.classList.add('hide'));
+    const el = $(`panel-${which}`);
+    if (el) el.classList.remove('hide');
+    renderTabs();
+    if (which === 'all') renderSummary();
+}
+
+function addTeam() {
+    const id = ++seq;
+    const name = `Team ${id}`;
+    teams.push({ id, name, streams: [newStream('line')] });
+    $('panels').insertAdjacentHTML('beforeend', panelHTML(id, name));
+    show(id);
+    markDirty();
+    renderAll();
+}
+
+function removeTeam(id) {
+    if (teams.length === 1) return;
+    teams = teams.filter(t => t.id !== id);
+    delete results[id];
+    $(`panel-${id}`).remove();
+    show(active === id ? teams[0].id : active);
+    renderAll();
+}
+
+function renderPending(id) {
+    $(`answer-${id}`).innerHTML = `
+        <div class="answer info"><div class="big">Not calculated yet</div>
+             <div class="small">Enter the crew and the counts above, then press Calculate.</div></div>`;
+    $(`stats-${id}`).innerHTML = '';
+    $(`timeline-${id}`).innerHTML = `<p class="note">Nothing to show yet.</p>`;
+    $(`teams-${id}`).innerHTML = `<p class="note">Nothing to show yet.</p>`;
+    $(`plan-${id}`).innerHTML = '';
+}
+
+function renderAll() {
+    teams.forEach(t => {
+        const r = results[t.id];
+        if (!r) return renderPending(t.id);
+        renderAnswer(t.id, r.i, r.f);
+        renderStats(t.id, r.i, r.f);
+        renderTimeline(t.id, r.i, r.f);
+        renderTeamTable(t.id, r.i, r.f);
+        renderPlan(t.id, r.i, r.f);
+    });
+    if (teams.length > 1) renderSummary();
+    document.querySelectorAll('.phead button').forEach(b => {
+        b.style.visibility = teams.length > 1 ? 'visible' : 'hidden';
+    });
+}
+
+/* ── event wiring ──────────────────────────────────────────── */
+function wireStreamInputs(id) {
+    const t = teams.find(x => x.id === id);
+    // numeric stream fields
+    t.streams.forEach(s => {
+        ['pickers','packers','people','count','delay','pickRate','packRate','prep']
+            .forEach(k => {
+                const el = $(`s-${s.id}-${k}`);
+                if (el) el.addEventListener('input', () => {
+                    s[k] = num(el.value);
+                    markDirty();
+                });
+            });
+        const nm = $(`s-${s.id}-name`);
+        if (nm) nm.addEventListener('input', () => { s.name = nm.value; markDirty(); });
+        const ty = $(`s-${s.id}-type`);
+        if (ty) ty.addEventListener('change', () => {
+            const t2 = STREAM_TYPES[ty.value];
+            s.type = ty.value;
+            s.pickRate = t2.pickRate; s.packRate = t2.packRate; s.prep = t2.prep;
+            renderTeamPanel(id);
+            wireStreamInputs(id);
+            markDirty();
+        });
+    });
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    $('panels').insertAdjacentHTML('beforeend', `<div class="panel hide" id="panel-all"></div>`);
+    $('tabs').addEventListener('click', e => {
+        const b = e.target.closest('button');
+        if (!b) return;
+        if (b.dataset.add) addTeam();
+        else if (b.dataset.go) show(b.dataset.go === 'all' ? 'all' : +b.dataset.go);
+    });
+    $('panels').addEventListener('click', e => {
+        const rm = e.target.closest('button[data-rm]');
+        if (rm) return removeTeam(+rm.dataset.rm);
+        const rms = e.target.closest('button[data-rmstream]');
+        if (rms) {
+            const sid = +rms.dataset.rmstream;
+            const t = teams.find(x => x.id === active);
+            if (t && t.streams.length > 1) {
+                t.streams = t.streams.filter(s => s.id !== sid);
+                renderTeamPanel(t.id);
+                wireStreamInputs(t.id);
+                markDirty();
+            }
+            return;
+        }
+        const add = e.target.closest('button[data-addstream]');
+        if (add) {
+            const t = teams.find(x => x.id === +add.dataset.addstream);
+            t.streams.push(newStream('line'));
+            renderTeamPanel(t.id);
+            wireStreamInputs(t.id);
+            markDirty();
+            return;
+        }
+        if (e.target.closest('button[data-calc]')) calculate();
+    });
+    $('panels').addEventListener('input', e => {
+        const nm = e.target.closest('#panels input[id^="name-"]');
+        if (nm) {
+            const id = +nm.id.split('-')[1];
+            teams.find(t => t.id === id).name = nm.value;
+            renderTabs();
+            if (teams.length > 1 && !dirty) renderSummary();
+        }
+    });
+    selfTest();
+    addTeam();
+    wireStreamInputs(1);
+    renderStatus();
+});
+</script>
+</body>
+</html>
