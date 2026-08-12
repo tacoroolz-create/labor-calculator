@@ -15,7 +15,7 @@ Static page on GitHub Pages → Google Apps Script → Google Sheet. Free, no se
    - Execute as: **Me**
    - Who has access: **Anyone**
    - Copy the Web App URL.
-5. Run `testSubmit_` once to confirm it works, then delete the test row from `Responses`
+5. Run `testSubmit` once to confirm it works (check **Execution log**), then delete the test row from `Responses`
    and clear `USED` from that code.
 
 ## 3. Wire up the page

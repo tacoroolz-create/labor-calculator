@@ -14,7 +14,7 @@ const RESPONSES_SHEET = 'Responses';
 
 // Must match the field names in survey.html.
 const FIELDS = [
-  'tenure', 'shift', 'role',
+  'tenure', 'role',
   'workload_reasonable', 'workload_sustainable', 'staffing', 'breaks',
   'toxic', 'respect', 'respect_mgmt', 'favoritism', 'safe_to_speak', 'heard',
   'harassment', 'safety_priority', 'training', 'tools', 'clear_expectations',
@@ -92,8 +92,8 @@ function generateCodes() {
   sheet.getRange(2, 1, out.length, 2).setValues(out);
 }
 
-/** Sanity check: run from the editor, reads the log. */
-function testSubmit_() {
+/** Sanity check: run from the editor, then View > Logs. */
+function testSubmit() {
   const codes = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(CODES_SHEET);
   const code = codes.getRange(2, 1).getValue();
   const body = { postData: { contents: JSON.stringify({ code: code, elapsedSec: 60, toxic: '3' }) } };
